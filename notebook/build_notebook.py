@@ -55,8 +55,8 @@ AGENT_MODELS = {"model: sonnet": "model: gpt-6.2-sol", "model: haiku": "model: g
 # 2주차 스킬은 skills/ 로 clone 한 저장소에 있다
 SKILL_LINES = {"`hr-risk/SKILL.md` 를 먼저 읽고": "`skills/hr-risk/SKILL.md` 를 먼저 읽고",
                "`make_dashboard/SKILL.md` 를 먼저 읽고": "`skills/make_dashboard/SKILL.md` 를 먼저 읽고"}
-SKILL_PATH_NOTE = ("- 매뉴얼 속 파일 경로는 2주차 저장소(`skills/`) 기준이다. 작업 폴더에서 실행할 때는 앞에 `skills/` 를 붙이고, "
-                   "그래도 없으면 그 스킬 폴더 안에서 찾는다.")
+SKILL_PATH_NOTE = ("- 매뉴얼 속 경로(`scripts/x.py`, `<이 스킬 폴더>/...` 등)는 그 SKILL.md 가 있는 폴더 기준이다. 명령은 작업 폴더에서 실행하므로 "
+                   "그 폴더 경로를 앞에 붙인다. 그 자리에 파일이 없으면 2주차 저장소 폴더(`skills/`) 기준으로 찾는다.")
 def agent_file(name):
     text = kit(f".claude/agents/{name}.md")
     for old, new in SKILL_LINES.items():
@@ -441,11 +441,12 @@ def skill_head(folder):
     head = text.split("---")[1] if text.lstrip().startswith("---") else ""
     return dict(re.findall(r"^(name|description):[ ]*(.+)$", head, re.M))
 
-def pick(given, exact, words):
+def pick(given, exact, words, avoid=()):
     if given.strip():
         return given.strip().strip("/")
+    label = lambda f: (f.name + " " + skill_head(f).get("name", "")).lower()
     hits = [f for f in found if exact in (f.name, skill_head(f).get("name"))]
-    hits = hits or [f for f in found if any(w in (f.name + " " + skill_head(f).get("name", "")).lower() for w in words)]
+    hits = hits or [f for f in found if any(w in label(f) for w in words) and not any(w in label(f) for w in avoid)]
     return hits[0].relative_to(W3_HOME).as_posix() if hits else ""
 
 found = sorted(p.parent for p in SKILLS.rglob("SKILL.md") if ".git" not in p.parts)
@@ -454,7 +455,7 @@ for f in found:
     h = skill_head(f)
     print(f"   {f.relative_to(W3_HOME).as_posix():28s} name={h.get('name', '-')} · {h.get('description', '-')[:60]}")
 
-RISK_SKILL = pick(RISK_SKILL, "hr-risk", ["risk", "attrition", "위험", "퇴사", "퇴직"])
+RISK_SKILL = pick(RISK_SKILL, "hr-risk", ["risk", "attrition", "위험", "퇴사", "퇴직"], avoid=["dashboard", "대시보드"])
 DASHBOARD_SKILL = pick(DASHBOARD_SKILL, "make_dashboard", ["dashboard", "대시보드"])
 for var, path in (("RISK_SKILL", RISK_SKILL), ("DASHBOARD_SKILL", DASHBOARD_SKILL)):
     if not path or not (W3_HOME / path / "SKILL.md").exists():
