@@ -1,0 +1,6 @@
+{
+  "name": "hr-plugin",
+  "version": "0.1.0",
+  "description": "2주차 결과물(실습용 대역): 퇴직 위험 분석(hr-risk)과 대시보드(make_dashboard) 스킬 2개.",
+  "skills": ["./hr-risk", "./make_dashboard"]
+}
